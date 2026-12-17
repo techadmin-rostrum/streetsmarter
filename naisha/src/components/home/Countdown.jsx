@@ -215,12 +215,12 @@ export function Countdown() {
       </section>
       <form onSubmit={saveReminder} className="rounded-lg border-2 border-navy bg-navy p-5 text-white">
         <h3 className="text-2xl !text-saffron">Get a reminder by email</h3>
-        <p className="mt-2 max-w-xl text-white/75">We’ll email you on {day} {MONTHS[state.bm]} each year, with the steps that unlock at your new age. Pick the day above first so it arrives on your birthday.</p>
+        <p className="mt-2 max-w-xl text-white/75">We’ll email you on {day} {MONTHS[state.bm]} each year, and again on the date a step unlocks if that date is not your birthday. Pick the day above so both arrive on the right date.</p>
         {mailState === 'saved'
-          ? <p className="mt-4 font-bold text-saffron">Saved. We’ll write to you on {day} {MONTHS[state.bm]}.</p>
+          ? <p className="mt-4 font-bold text-saffron">Saved. We’ll write on {day} {MONTHS[state.bm]}, and when a step unlocks on another date.</p>
           : <div className="mt-4 flex flex-wrap items-center gap-3">
               <input required type="email" value={email} onChange={e => setEmail(e.target.value)} className="input min-w-[16rem] flex-1 bg-white" placeholder="Email address" aria-label="Email address"/>
-              <button type="submit" disabled={mailState === 'saving'} className="btn-accent">{mailState === 'saving' ? 'Saving…' : 'Email me on my birthday'}</button>
+              <button type="submit" disabled={mailState === 'saving'} className="btn-accent">{mailState === 'saving' ? 'Saving…' : 'Email me these reminders'}</button>
             </div>}
         {mailError && <p className="mt-3 text-sm font-bold text-saffron">{mailError}</p>}
       </form>

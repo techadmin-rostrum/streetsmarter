@@ -33,18 +33,21 @@ export async function sendApplicationEmail({ name, email, type, summary }) {
   })
 }
 
-export async function sendBirthdayEmail({ to, age, when, steps, unsubscribeUrl }) {
+function stepLines(steps) {
+  return steps.map(step => `- ${step.title}${step.optional ? ' (if it applies to you)' : ''}\n  ${step.why}`).join('\n')
+}
+
+export async function sendReminderEmail({ to, subject, intro, steps, later, unsubscribeUrl }) {
   const t = getTransporter()
   if (!t) throw new Error('Email is not configured on the server yet')
-  const lines = steps.length
-    ? steps.map(step => `- ${step.title}${step.optional ? ' (if it applies)' : ''}\n  ${step.why}`).join('\n')
-    : 'Open your checklist on the site for anything that applies at your age.'
+  const now = steps?.length ? `You can start with these:\n\n${stepLines(steps)}\n\n` : ''
+  const upcoming = later?.length ? `These open later, before your next birthday. We will write again when they do:\n\n${stepLines(later)}\n\n` : ''
   await t.sendMail({
     from: `"StreetSmarter" <${process.env.EMAIL_USER}>`,
     to,
     replyTo: process.env.CONTACT_TO || process.env.EMAIL_USER,
-    subject: `You turn ${age} today`,
-    text: `You turn ${age} today, ${when}.\n\nThese StreetSmarter steps unlock around this age:\n\n${lines}\n\nOpen your checklist: https://streetsmarter.in\n\nStop these emails: ${unsubscribeUrl}\n\nStreetSmarter\nBecause no one taught us this stuff`,
+    subject,
+    text: `${intro}\n\n${now}${upcoming}If you need a person today, these lines are free across India:\n112  Emergency\n1930  Cyber fraud\n1098  Childline, for anyone under 18\n1915  National Consumer Helpline\n\nYour checklist is here whenever you want it: https://streetsmarter.in\n\nYou can stop these notes any time: ${unsubscribeUrl}\n\nWith care,\nStreetSmarter\nBecause no one taught us this stuff`,
   })
 }
 
