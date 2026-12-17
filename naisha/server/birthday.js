@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto'
 import { readDb, writeDb } from './db.js'
 import { sendBirthdayEmail } from './mailer.js'
-import { stepsForAge } from '../src/data/countdownTasks.js'
+import { stepsForAge } from './countdownTasks.js'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const SITE = 'https://streetsmarter.in'
