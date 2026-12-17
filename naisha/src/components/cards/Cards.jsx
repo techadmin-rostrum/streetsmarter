@@ -23,27 +23,25 @@ export function EventCard({date='',title,place='',type='Workshop',past=false,ima
     return()=>window.removeEventListener('keydown',onKey)
   },[open,pics.length])
   return <>
-    <article role="button" tabIndex={0} onClick={()=>setOpen(true)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setOpen(true)}}} aria-label={'Open '+title} className={`card flex h-full cursor-pointer overflow-hidden text-left ${past?'opacity-90':''}`}>
-      <div className="flex w-28 shrink-0 items-center justify-center border-r-2 border-navy bg-paper sm:w-36">{cover?<img src={resolveImage(cover)} alt="" className="h-full w-full object-cover"/>:<div className="flex flex-col items-center gap-1 px-2 text-center text-navy/45"><ImageIcon size={22}/><p className="text-[10px] font-bold uppercase leading-3 tracking-[.12em]">Photo coming soon</p></div>}</div>
-      <div className="flex min-w-0 flex-1 flex-col p-4">
-        <div className="flex gap-3">
-          {date&&<div className={`h-fit shrink-0 rounded-md border-2 border-navy px-2.5 py-1.5 text-center text-xs font-black leading-4 text-navy ${past?'bg-paper':'bg-saffron'}`}>{date}</div>}
-          <div className="min-w-0">
-            <p className="eyebrow flex items-center gap-2">{type}{past&&<span className="inline-flex items-center gap-1 text-ink/55"><CheckCircle2 size={12}/>Completed</span>}</p>
-            <h3 className="mt-1 text-lg leading-tight">{title}</h3>
-          </div>
-        </div>
-        {place&&<p className="mt-2 flex items-center gap-1 text-sm text-ink/70"><MapPin size={14}/>{place}</p>}
-        {description&&<p className="mt-2 line-clamp-2 text-sm leading-6 text-ink/80">{description}</p>}
-        {extra.length>0&&<div className="mt-3 flex gap-2">{extra.map(src=><img key={src} src={resolveImage(src)} alt="" className="h-10 w-14 rounded-md border-2 border-navy object-cover"/>)}</div>}
-        {link&&<a href={link} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} className="mt-2 inline-flex items-center gap-1 text-sm font-bold text-signal">Watch the session <ArrowRight size={14}/></a>}
+    <article role="button" tabIndex={0} onClick={()=>setOpen(true)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setOpen(true)}}} aria-label={'Open '+title} className={`card flex h-full cursor-pointer flex-col overflow-hidden text-left ${past?'opacity-90':''}`}>
+      <div className="relative border-b-2 border-navy bg-paper">
+        {cover?<div className="relative"><div className="pt-[75%]"/><img src={resolveImage(cover)} alt="" className="absolute inset-0 h-full w-full object-contain"/></div>:<div className="flex h-40 flex-col items-center justify-center gap-1 text-navy/45"><ImageIcon size={22}/><p className="text-[10px] font-bold uppercase leading-3 tracking-[.12em]">Photo coming soon</p></div>}
+        {date&&<div className={`absolute left-3 top-3 whitespace-nowrap rounded-md border-2 border-navy px-2.5 py-1.5 text-xs font-black leading-4 text-navy ${past?'bg-white':'bg-saffron'}`}>{date}</div>}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col p-4 sm:p-5">
+        <p className="eyebrow flex flex-wrap items-center gap-x-2 gap-y-1"><span>{type}</span>{past&&<span className="inline-flex items-center gap-1 whitespace-nowrap text-ink/55"><CheckCircle2 size={12}/>Completed</span>}</p>
+        <h3 className="mt-2 text-2xl leading-tight">{title}</h3>
+        {place&&<p className="mt-2 flex items-start gap-1 text-sm text-ink/70"><MapPin size={14} className="mt-0.5 shrink-0"/>{place}</p>}
+        {description&&<p className="mt-2 line-clamp-3 text-sm leading-6 text-ink/75">{description}</p>}
+        {extra.length>0&&<div className="mt-4 flex flex-wrap gap-2">{extra.map(src=><img key={src} src={resolveImage(src)} alt="" className="h-16 w-24 rounded-md border-2 border-navy bg-paper object-cover object-top"/>)}</div>}
+        {link&&<a href={link} target="_blank" rel="noopener noreferrer" onClick={e=>e.stopPropagation()} className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-signal">Watch the session <ArrowRight size={14}/></a>}
       </div>
     </article>
     {open&&<div className="fixed inset-0 z-[80] flex items-end justify-center bg-navy/70 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={title} onClick={()=>setOpen(false)}>
       <div className="max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-md border-2 border-navy bg-white shadow-block" onClick={e=>e.stopPropagation()}>
         <div className="sticky top-0 flex items-start justify-between gap-3 border-b-2 border-navy bg-white px-5 py-4">
           <div className="min-w-0">
-            <p className="eyebrow flex items-center gap-2">{type}{past&&<span className="inline-flex items-center gap-1 text-ink/55"><CheckCircle2 size={12}/>Completed</span>}</p>
+            <p className="eyebrow flex flex-wrap items-center gap-x-2 gap-y-1"><span>{type}</span>{past&&<span className="inline-flex items-center gap-1 whitespace-nowrap text-ink/55"><CheckCircle2 size={12}/>Completed</span>}</p>
             <h3 className="mt-1 text-2xl leading-tight">{title}</h3>
           </div>
           <button type="button" onClick={()=>setOpen(false)} aria-label="Close" className="btn-outline shrink-0 !px-3 !py-2"><X size={16}/></button>

@@ -7,7 +7,7 @@ function Unsubscribe(){
   const [message,setMessage]=useState('Removing your reminder…')
   useEffect(()=>{
     const token=new URLSearchParams(window.location.search).get('token')||''
-    api.unsubscribeReminder(token).then(()=>setMessage("You're unsubscribed. We won't send this birthday reminder again.")).catch(err=>setMessage(err.message))
+    api.unsubscribeReminder(token).then(()=>setMessage("You're unsubscribed. We won't send these reminders again.")).catch(err=>setMessage(err.message))
   },[])
   return <section className="section max-w-xl"><p className="eyebrow">Email</p><h1 className="mt-2 text-4xl">Birthday reminder</h1><p className="mt-4 text-lg leading-8 text-ink/80">{message}</p></section>
 }

@@ -51,6 +51,18 @@ export async function sendReminderEmail({ to, subject, intro, steps, later, unsu
   })
 }
 
+export async function sendVotingEmail({ to, unsubscribeUrl }) {
+  const t = getTransporter()
+  if (!t) throw new Error('Email is not configured on the server yet')
+  await t.sendMail({
+    from: `"StreetSmarter" <${process.env.EMAIL_USER}>`,
+    to,
+    replyTo: process.env.CONTACT_TO || process.env.EMAIL_USER,
+    subject: 'Your voting reminder',
+    text: `This note is for you.\n\nYou can register as a voter, and you can check whether your name is already on the roll. Both are free, and you can do them when you are ready.\n\nRegister:\n- Fill Form 6 on the voters' portal or the Voter Helpline app.\n- Upload age proof, address proof and a photo.\n- Save the reference number to track it.\nhttps://voters.eci.gov.in\n\nCheck your name and your polling booth:\nhttps://electoralsearch.eci.gov.in\n\nThe short checklist is here whenever you want it:\nhttps://streetsmarter.in/blog/first-election-checklist\n\nYou can stop these notes any time: ${unsubscribeUrl}\n\nWith care,\nStreetSmarter\nBecause no one taught us this stuff`,
+  })
+}
+
 export async function sendContactEmail({ name, email, message }) {
   const t = getTransporter()
   if (!t) throw new Error('Email is not configured on the server yet')

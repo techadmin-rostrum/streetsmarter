@@ -43,14 +43,17 @@ const DONE=[
 function VoteReminders(){
   const [email,setEmail]=useState('')
   const [done,setDone]=useState(false)
+  const [saving,setSaving]=useState(false)
   const [error,setError]=useState('')
   async function submit(e){
     e.preventDefault()
     setError('')
+    setSaving(true)
     try{await api.reminders(email);setDone(true);setEmail('')}
-    catch(err){setError(err.message||'Could not save that email')}
+    catch(err){setError(err.message||'Could not send that email')}
+    finally{setSaving(false)}
   }
-  return <section id="vote" className="section"><div className="grid gap-5 lg:grid-cols-2"><div className="panel-block bg-saffron p-7 md:p-8"><p className="eyebrow">Voting</p><h2 className="mt-2 text-4xl leading-tight">Get your voting reminders.</h2><p className="mt-3 max-w-md leading-7">Leave your email and we'll remind you when it's time to register, or to check your name on the roll.</p>{done?<p className="mt-6 flex items-center gap-2 font-bold text-navy"><CheckCircle2 size={18}/> You're on the list.</p>:<form onSubmit={submit} className="mt-6 grid gap-3 sm:grid-cols-[1fr_auto]"><input required type="email" value={email} onChange={e=>setEmail(e.target.value)} className="input bg-white" placeholder="Email address" aria-label="Email address"/><button className="btn-primary">Remind me</button></form>}{error&&<p className="mt-2 text-sm font-bold text-coral">{error}</p>}</div><Link to="/blog/first-election-checklist" className="card flex flex-col justify-between p-7 md:p-8"><div><p className="eyebrow">Checklist</p><h2 className="mt-2 text-3xl leading-tight">Voting: your first election checklist</h2><p className="mt-3 leading-7 text-ink/75">Registration, what to carry on the day, and how to read a candidate before you vote.</p></div><span className="mt-6 inline-flex items-center gap-1 font-bold text-signal">Read the checklist <ArrowRight size={16}/></span></Link></div></section>
+  return <section id="vote" className="section"><div className="grid gap-5 lg:grid-cols-2"><div className="panel-block bg-saffron p-7 md:p-8"><p className="eyebrow">Voting</p><h2 className="mt-2 text-4xl leading-tight">Get your voting reminders.</h2><p className="mt-3 max-w-md leading-7">Leave your email. We'll send the steps to register, and how to check your name on the roll.</p>{done?<p className="mt-6 flex items-center gap-2 font-bold text-navy"><CheckCircle2 size={18}/> Sent. Look for an email from StreetSmarter.</p>:<form onSubmit={submit} className="mt-6 grid gap-3 sm:grid-cols-[1fr_auto]"><input required type="email" value={email} onChange={e=>setEmail(e.target.value)} className="input bg-white" placeholder="Email address" aria-label="Email address"/><button className="btn-primary" disabled={saving}>{saving?'Sending…':'Remind me'}</button></form>}{error&&<p className="mt-2 text-sm font-bold text-coral">{error}</p>}</div><Link to="/blog/first-election-checklist" className="card flex flex-col justify-between p-7 md:p-8"><div><p className="eyebrow">Checklist</p><h2 className="mt-2 text-3xl leading-tight">Voting: your first election checklist</h2><p className="mt-3 leading-7 text-ink/75">Registration, what to carry on the day, and how to read a candidate before you vote.</p></div><span className="mt-6 inline-flex items-center gap-1 font-bold text-signal">Read the checklist <ArrowRight size={16}/></span></Link></div></section>
 }
 function HowItWorks(){
   const [done,setDone]=useState(()=>DONE.map(([key])=>typeof localStorage!=='undefined'&&localStorage.getItem('ss-did-'+key)==='1'))

@@ -9,7 +9,7 @@ import { randomUUID } from 'crypto'
 import { readDb, writeDb, defaultImpact, HINDI_FIELDS } from './db.js'
 import { scrapeSource, scrapeAll } from './scraper.js'
 import { checkPassword, createSession, destroySession, isAuthed, setSessionCookie, clearSessionCookie, getToken, requireAuth } from './auth.js'
-import { sendContactEmail, sendApplicationEmail } from './mailer.js'
+import { sendContactEmail, sendApplicationEmail, sendVotingEmail } from './mailer.js'
 import { isRealDate, saveBirthday, sendDueBirthdays } from './birthday.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -719,7 +719,7 @@ app.post('/api/public/downloads', (req, res) => {
   res.json({ ok: true, file, count: db.downloads[file] })
 })
 
-app.post('/api/public/reminders', (req, res) => {
+app.post('/api/public/reminders', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email' })
   const db = readDb()
@@ -733,9 +733,29 @@ app.post('/api/public/reminders', (req, res) => {
       return res.status(400).json({ error: 'Enter a real birth date' })
     }
     saveBirthday(db, { email, day, month, year })
-  } else {
-    if (!Array.isArray(db.reminders)) db.reminders = []
-    if (!db.reminders.some(r => r.email === email)) db.reminders.push({ email, createdAt: new Date().toISOString() })
+    writeDb(db)
+    return res.json({ ok: true })
+  }
+  if (!Array.isArray(db.reminders)) db.reminders = []
+  let row = db.reminders.find(item => item.email === email)
+  if (!row) {
+    row = { email, createdAt: new Date().toISOString() }
+    db.reminders.push(row)
+  }
+  row.token = row.token || randomUUID()
+  delete row.unsubscribedAt
+  if (!row.votingSentAt) {
+    try {
+      await sendVotingEmail({
+        to: email,
+        unsubscribeUrl: `https://streetsmarter.in/unsubscribe?token=${row.token}`,
+      })
+      row.votingSentAt = new Date().toISOString()
+    } catch (err) {
+      writeDb(db)
+      console.error('[voting] could not send reminder:', err.message)
+      return res.status(502).json({ error: 'We could not send the email. Please try again in a minute.' })
+    }
   }
   writeDb(db)
   res.json({ ok: true })
