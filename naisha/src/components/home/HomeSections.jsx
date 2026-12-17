@@ -5,11 +5,12 @@ import { ResourceCard, EventCard, StepCard } from '../cards/Cards'
 import { resources, downloadGroups, pillarSlug } from '../../data/content'
 import { api } from '../../lib/api'
 import { SectionHead, Band, CallToAction, EmptyState } from '../common/UI'
+import { Countdown } from './Countdown'
 
 export const PILLAR_INFO={
   'Know Your Rights':{icon:HandFist,blurb:'Voting, police stops, RTI and the traffic rules nobody explained'},
-  'Stay Safe':{icon:Monitor,badge:Lock,blurb:'Digital safety and what to do when something goes wrong'},
-  'Know Your Schemes':{icon:ShieldCheck,blurb:'Scholarships, insurance, DigiLocker and the paperwork that unlocks them'},
+  'Stay Safe':{icon:Monitor,badge:Lock,blurb:'Digital safety, DigiLocker and what to do when something goes wrong'},
+  'Know Your Schemes':{icon:ShieldCheck,blurb:'Scholarships, insurance and the paperwork that unlocks them'},
   'Money Matters':{icon:Coins,blurb:'Bank accounts, PAN, loans, credit scores and the taxes you already pay'},
 }
 const GUIDE_COUNT=downloadGroups.reduce((n,g)=>n+g.items.length,0)
@@ -72,7 +73,7 @@ function formatEventDate(iso){if(!iso)return '';try{const d=new Date(iso+'T00:00
 function LibraryAndEvents(){
   const [upcoming,setUpcoming]=useState(null)
   useEffect(()=>{let alive=true;api.publicEvents().then(d=>{if(alive)setUpcoming(d.upcoming)}).catch(()=>{if(alive)setUpcoming([])});return()=>{alive=false}},[])
-  return <section className="section"><SectionHead eyebrow="From the blog" title="Small reads. Big context." action="Browse all lessons" actionHref="/blog"/><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{resources.slice(0,3).map(r=><ResourceCard key={r.slug} slug={r.slug} title={r.title} topic={r.topic} time={r.time}/>)}</div><div className="mt-16 grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-start"><div><p className="eyebrow">Coming up</p><h2 className="mt-2 text-4xl">Practice citizenship together</h2><p className="mt-3 max-w-md leading-7 text-ink/75">Free sessions and workshops, in schools and colonies</p><Link to="/events" className="btn-outline mt-6">See all events <ArrowRight size={16}/></Link></div>{upcoming&&upcoming.length>0?<div className="grid gap-4">{upcoming.slice(0,2).map(e=><EventCard key={e.id} date={formatEventDate(e.date)} title={e.title} place={e.place} type={e.type} image={e.image} images={e.images} description={e.description} link={e.link}/>)}</div>:<EmptyState>No sessions scheduled yet — check back soon</EmptyState>}</div></section>
+  return <section className="section"><SectionHead eyebrow="From the blog" title="Small reads. Big context." action="Browse all lessons" actionHref="/blog"/><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{resources.slice(0,3).map(r=><ResourceCard key={r.slug} slug={r.slug} title={r.title} topic={r.topic} time={r.time}/>)}</div><Countdown/><div className="mt-16 grid gap-8 lg:grid-cols-[.9fr_1.1fr] lg:items-start"><div><p className="eyebrow">Coming up</p><h2 className="mt-2 text-4xl">Practice citizenship together</h2><p className="mt-3 max-w-md leading-7 text-ink/75">Free sessions and workshops, in schools and colonies</p><Link to="/events" className="btn-outline mt-6">See all events <ArrowRight size={16}/></Link></div>{upcoming&&upcoming.length>0?<div className="grid gap-4">{upcoming.slice(0,2).map(e=><EventCard key={e.id} date={formatEventDate(e.date)} title={e.title} place={e.place} type={e.type} image={e.image} images={e.images} description={e.description} link={e.link}/>)}</div>:<EmptyState>No sessions scheduled yet — check back soon</EmptyState>}</div></section>
 }
 
 export function HomeSections(){return <><VoteReminders/><Band words={['Rights','Schemes','Safety','Money']} copy="The things that decide how your life goes, and that school never covered."/><HowItWorks/><WhyItExists/><LibraryAndEvents/><CallToAction title="Be the person who knew." copy="Become a StreetSmarter trainer or volunteer. Run a session at your school, help with content or design, or support the work."><Link to="/contribute" className="btn-primary w-full">Count me in <ArrowRight size={16}/></Link><Link to="/contact?topic=Booking" className="btn-outline w-full">Bring a session to my school</Link></CallToAction></>}

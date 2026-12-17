@@ -10,6 +10,7 @@ import { readDb, writeDb, defaultImpact, HINDI_FIELDS } from './db.js'
 import { scrapeSource, scrapeAll } from './scraper.js'
 import { checkPassword, createSession, destroySession, isAuthed, setSessionCookie, clearSessionCookie, getToken, requireAuth } from './auth.js'
 import { sendContactEmail, sendApplicationEmail } from './mailer.js'
+import { isRealDate, saveBirthday, sendDueBirthdays } from './birthday.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DIST_DIR = path.join(__dirname, '..', 'dist')
@@ -303,6 +304,80 @@ app.delete('/api/admin/events/:id', requireAuth, (req, res) => {
   writeDb(db)
   res.json({ ok: true })
 })
+
+function clip(value, fallback = '') {
+  return String(value ?? fallback ?? '').trim()
+}
+
+function awardFields(body, existing = {}) {
+  const src = body || {}
+  const image = src.image !== undefined ? clip(src.image) : (existing.image || '')
+  return {
+    title: clip(src.title, existing.title),
+    copy: clip(src.copy, existing.copy),
+    image,
+    imageAlt: clip(src.imageAlt, existing.imageAlt || src.title || existing.title),
+  }
+}
+
+function testimonialFields(body, existing = {}) {
+  const src = body || {}
+  return {
+    quote: clip(src.quote, existing.quote),
+    name: clip(src.name, existing.name),
+    detail: clip(src.detail, existing.detail),
+  }
+}
+
+function personFields(body, existing = {}) {
+  const src = body || {}
+  const kind = src.kind === 'founder' || src.kind === 'member' || src.kind === 'advisor' ? src.kind : (existing.kind || 'advisor')
+  const photo = src.photo !== undefined ? clip(src.photo) : (existing.photo || '')
+  return {
+    kind,
+    name: clip(src.name, existing.name),
+    role: clip(src.role, existing.role),
+    bio: clip(src.bio, existing.bio),
+    photo,
+  }
+}
+
+function collectionRoutes(name, fields, required) {
+  app.get(`/api/public/${name}`, (req, res) => {
+    res.json(readDb()[name])
+  })
+  app.get(`/api/admin/${name}`, requireAuth, (req, res) => {
+    res.json(readDb()[name])
+  })
+  app.post(`/api/admin/${name}`, requireAuth, (req, res) => {
+    const next = fields(req.body)
+    if (required.some(key => !next[key])) return res.status(400).json({ error: `${required.join(', ')} required` })
+    const db = readDb()
+    const item = { id: randomUUID(), ...next }
+    db[name].push(item)
+    writeDb(db)
+    res.json(item)
+  })
+  app.patch(`/api/admin/${name}/:id`, requireAuth, (req, res) => {
+    const db = readDb()
+    const item = db[name].find(entry => entry.id === req.params.id)
+    if (!item) return res.status(404).json({ error: 'Not found' })
+    Object.assign(item, fields({ ...item, ...(req.body || {}) }))
+    if (required.some(key => !item[key])) return res.status(400).json({ error: `${required.join(', ')} required` })
+    writeDb(db)
+    res.json(item)
+  })
+  app.delete(`/api/admin/${name}/:id`, requireAuth, (req, res) => {
+    const db = readDb()
+    db[name] = db[name].filter(entry => entry.id !== req.params.id)
+    writeDb(db)
+    res.json({ ok: true })
+  })
+}
+
+collectionRoutes('awards', awardFields, ['title', 'copy'])
+collectionRoutes('testimonials', testimonialFields, ['quote', 'name'])
+collectionRoutes('people', personFields, ['name', 'role', 'bio'])
 
 // --- opportunities (admin) ---
 app.get('/api/admin/opportunities', requireAuth, (req, res) => {
@@ -610,12 +685,71 @@ app.post('/api/public/impact/tick', (req, res) => {
   res.json({ ok: true, value: db.impact[group][field] })
 })
 
+const GUIDE_FILES = new Set([
+  '/downloads/know-your-rights/How_to_Vote_Whom_to_Vote.pdf',
+  '/downloads/know-your-rights/Police_Station_Rights.pdf',
+  '/downloads/know-your-rights/RTI_Right_to_Information.pdf',
+  '/downloads/know-your-rights/Driving_Licence_Traffic_Rules.pdf',
+  '/downloads/know-your-rights/Cheatsheet_Consumer_RTE_LocalGovt_JobRights.pdf',
+  '/downloads/stay-safe/Digital_Safety.pdf',
+  '/downloads/stay-safe/Emergency_Response.pdf',
+  '/downloads/know-your-schemes/DigiLocker.pdf',
+  '/downloads/know-your-schemes/Scholarships_Internships_Savings.pdf',
+  '/downloads/know-your-schemes/Insurance_Health_Cover.pdf',
+  '/downloads/know-your-schemes/Cheatsheet_Aadhaar_Correction.pdf',
+  '/downloads/money-matters/Bank_Account_PAN_Card.pdf',
+  '/downloads/money-matters/Types_of_Insurance.pdf',
+  '/downloads/money-matters/Loans_Credit_Score.pdf',
+  '/downloads/money-matters/Taxes_We_Pay.pdf',
+].flatMap(file => [file, file.replace(/\.pdf$/, '_Hindi.pdf')]))
+
+app.get('/api/public/downloads', (req, res) => {
+  const counts = readDb().downloads || {}
+  const out = {}
+  for (const file of GUIDE_FILES) out[file] = Number(counts[file]) || 0
+  res.json(out)
+})
+
+app.post('/api/public/downloads', (req, res) => {
+  const file = String(req.body?.file || '').trim()
+  if (!GUIDE_FILES.has(file)) return res.status(400).json({ error: 'Unknown guide' })
+  const db = readDb()
+  db.downloads[file] = (Number(db.downloads[file]) || 0) + 1
+  writeDb(db)
+  res.json({ ok: true, file, count: db.downloads[file] })
+})
+
 app.post('/api/public/reminders', (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email' })
   const db = readDb()
-  if (!Array.isArray(db.reminders)) db.reminders = []
-  if (!db.reminders.some(r => r.email === email)) db.reminders.push({ email, createdAt: new Date().toISOString() })
+  const hasBirthday = req.body?.day !== undefined || req.body?.month !== undefined || req.body?.year !== undefined
+  if (hasBirthday) {
+    const day = Number(req.body.day)
+    const month = Number(req.body.month)
+    const year = Number(req.body.year)
+    const thisYear = new Date().getFullYear()
+    if (year < thisYear - 25 || year > thisYear - 10 || !isRealDate(year, month, day)) {
+      return res.status(400).json({ error: 'Enter a real birth date' })
+    }
+    saveBirthday(db, { email, day, month, year })
+  } else {
+    if (!Array.isArray(db.reminders)) db.reminders = []
+    if (!db.reminders.some(r => r.email === email)) db.reminders.push({ email, createdAt: new Date().toISOString() })
+  }
+  writeDb(db)
+  res.json({ ok: true })
+})
+
+app.get('/api/public/reminders/unsubscribe', (req, res) => {
+  const token = String(req.query.token || '')
+  const db = readDb()
+  const row = (db.reminders || []).find(item => item.token && item.token === token)
+  if (!row) return res.status(404).json({ error: 'This unsubscribe link is not valid.' })
+  delete row.day
+  delete row.month
+  delete row.year
+  row.unsubscribedAt = new Date().toISOString()
   writeDb(db)
   res.json({ ok: true })
 })
@@ -639,4 +773,7 @@ app.listen(PORT, () => {
   console.log(`[server] form email is sent from ${process.env.EMAIL_USER || '(EMAIL_USER is not set)'}`)
   scrapeAll().then(added => console.log(`[server] initial scrape added ${added} items`)).catch(err => console.error('[server] initial scrape failed', err.message))
   setInterval(() => { scrapeAll().catch(err => console.error('[server] scheduled scrape failed', err.message)) }, 30 * 60 * 1000)
+  const birthdayCheck = () => { sendDueBirthdays().catch(err => console.error('[birthday] check failed', err.message)) }
+  setTimeout(birthdayCheck, 15 * 1000)
+  setInterval(birthdayCheck, 60 * 60 * 1000)
 })

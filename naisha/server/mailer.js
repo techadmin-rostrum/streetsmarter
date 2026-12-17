@@ -33,6 +33,21 @@ export async function sendApplicationEmail({ name, email, type, summary }) {
   })
 }
 
+export async function sendBirthdayEmail({ to, age, when, steps, unsubscribeUrl }) {
+  const t = getTransporter()
+  if (!t) throw new Error('Email is not configured on the server yet')
+  const lines = steps.length
+    ? steps.map(step => `- ${step.title}${step.optional ? ' (if it applies)' : ''}\n  ${step.why}`).join('\n')
+    : 'Open your checklist on the site for anything that applies at your age.'
+  await t.sendMail({
+    from: `"StreetSmarter" <${process.env.EMAIL_USER}>`,
+    to,
+    replyTo: process.env.CONTACT_TO || process.env.EMAIL_USER,
+    subject: `You turn ${age} today`,
+    text: `You turn ${age} today, ${when}.\n\nThese StreetSmarter steps unlock around this age:\n\n${lines}\n\nOpen your checklist: https://streetsmarter.in\n\nStop these emails: ${unsubscribeUrl}\n\nStreetSmarter\nBecause no one taught us this stuff`,
+  })
+}
+
 export async function sendContactEmail({ name, email, message }) {
   const t = getTransporter()
   if (!t) throw new Error('Email is not configured on the server yet')

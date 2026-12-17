@@ -11,7 +11,6 @@ const cheatsheet='/downloads/know-your-rights/Cheatsheet_Consumer_RTE_LocalGovt_
 const digital='/downloads/stay-safe/Digital_Safety.pdf'
 const emergency='/downloads/stay-safe/Emergency_Response.pdf'
 const scholarships='/downloads/know-your-schemes/Scholarships_Internships_Savings.pdf'
-const documents='/downloads/know-your-schemes/Keeping_Documents_in_Place.pdf'
 const digilocker='/downloads/know-your-schemes/DigiLocker.pdf'
 const aadhaar='/downloads/know-your-schemes/Cheatsheet_Aadhaar_Correction.pdf'
 const bank='/downloads/money-matters/Bank_Account_PAN_Card.pdf'
@@ -37,7 +36,6 @@ export const AGES=[
   {age:18,line:'Voting and a full bank account are the changes these guides are written for.',items:[
     {text:'Register to vote, check your booth, and read a candidate before election day.',file:vote,to:'/blog/first-election-checklist'},
     {text:'Open a bank account and apply for a PAN card. Full account rights start at 18.',file:bank},
-    {text:'The paperwork every young adult should have sorted.',file:documents},
     {text:'Store official documents in DigiLocker.',file:digilocker},
     {text:'How to fix an error on an Aadhaar card.',file:aadhaar},
     {text:'Driving licence and traffic rules, in the guide.',file:driving},

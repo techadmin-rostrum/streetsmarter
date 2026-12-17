@@ -45,6 +45,22 @@ export const defaultImpact = {
 
 export const defaultSettings = { googleSheetUrl: '', donateUrl: '' }
 
+export function seedAwards() {
+  return [
+    { id: 'award-outstanding', title: 'Outstanding Contribution to Society', image: '/images/events/why-teenagers-3.jpg', imageAlt: 'Naisha Gupta receiving the Outstanding Contribution to Society Award', copy: 'At the session on 27 September 2026 at Kamdhenu Arogya Sansthan, Tauru, founder Naisha Gupta received this award from Rao Inderjit Singh, Member of Parliament.' },
+  ]
+}
+
+export function seedPeople() {
+  return [
+    { id: 'person-naisha', kind: 'founder', name: 'Naisha Gupta', role: 'Founder & Student · StreetSmarter', photo: '/founder-naisha.jpg', bio: "Hi, I'm Naisha, a 16 year old from Delhi. I am an avid debater and fencer. Over the years, I have noticed that there isn't much awareness about basic things teens have to do when they turn 18 — like registering to vote or staying safe online. That's why I'm starting StreetSmarter: to improve civic literacy and help more people my age turn into responsible adults." },
+    { id: 'person-yogesh', kind: 'advisor', name: 'Yogesh Chander Modi, IPS (Retd)', role: 'Safety & Security Advisor', photo: '/images/advisors/yogesh-chander-modi.png', bio: 'A 1984-batch IPS officer of the Assam-Meghalaya cadre, Mr Modi served for over 33 years, including as Director-General of the National Investigation Agency (2017-2021). He advises StreetSmarter on personal safety, awareness of crime and the legal protections available to young people.' },
+    { id: 'person-yashpal', kind: 'advisor', name: 'Yashpal Singhal, IPS (Retd)', role: 'Legal Rights & Governance Advisor', photo: '/images/advisors/yashpal-singhal.png', bio: 'A retired IPS and quasi-judicial officer with more than 39 years of experience in administration, law and policy enforcement, security and crisis management, and anti-corruption work. He advises StreetSmarter on how the police, courts and public institutions work, so that its guidance on rights and legal processes is practical and accurate.' },
+    { id: 'person-sp', kind: 'advisor', name: 'S. P. Gupta, IAS (Retd)', role: 'Policy & Government Schemes Advisor', photo: '/images/advisors/sp-gupta.png', bio: 'A senior administrative official with decades of experience across the Haryana government, having held pivotal roles including Commissioner of the Land Revenue Department, Administrator of the Haryana Urban Development Authority (HUDA), and Coordinator of the Personnel and Administrative Reforms Department. His extensive career spans urban development, state transport, power, and industrial policy. He advises StreetSmarter on how state and local government machinery actually functions, providing critical insights into how public schemes are implemented and ensuring its guidance on navigating government portals, applying for civic documents, and accessing entitlements is grounded in on-ground administrative reality.' },
+    { id: 'person-luv', kind: 'advisor', name: 'Luv Gupta', role: 'Outreach & Partnerships Advisor', photo: '/images/advisors/luv-gupta.png', bio: "Director at SKG and Secretary of GANA, SKG's non-profit, which runs rural and social development projects and has worked with ministries including Rural Development, Water Resources, Social Justice and Tribal Affairs, and with NSDC. A Commerce graduate of Delhi University with about 15 years in financial services, he is familiar with how government departments work. He advises StreetSmarter on building partnerships with institutions and taking the programme to more communities." },
+  ]
+}
+
 function ensureDb() {
   const dir = path.dirname(DB_PATH)
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
@@ -63,7 +79,11 @@ export function readDb() {
   if (!db.impact) db.impact = structuredClone(defaultImpact)
   if (!db.settings) db.settings = { ...defaultSettings }
   if (!db.applications) db.applications = []
+  if (!db.downloads || typeof db.downloads !== 'object') db.downloads = {}
   if (!db.translations) db.translations = { lessons: {} }
+  if (!Array.isArray(db.awards)) db.awards = seedAwards()
+  if (!Array.isArray(db.testimonials)) db.testimonials = []
+  if (!Array.isArray(db.people)) db.people = seedPeople()
   for (const o of db.opportunities) {
     if (seedOpportunitiesHi[o.id] && o.titleHi === undefined) Object.assign(o, seedOpportunitiesHi[o.id])
   }

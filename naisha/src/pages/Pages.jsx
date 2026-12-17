@@ -1,19 +1,20 @@
 import { useState, useEffect } from 'react'
 import { Link, useParams, useSearchParams, useLocation } from 'react-router-dom'
-import { ArrowRight, CheckCircle2, RotateCcw, RefreshCw, Radio, Mail } from 'lucide-react'
+import { ArrowRight, CheckCircle2, RotateCcw, RefreshCw, Radio, Mail, X } from 'lucide-react'
 import { ResourceCard, ArticleCard, EventCard, OpportunityCard, DownloadCard } from '../components/cards/Cards'
 import { SearchBar, TagFilter, SectionHead, FAQAccordion, PageHero, Band, Note, EmptyState, PhotoPanel, CallToAction, LangToggle, Select } from '../components/common/UI'
 import { useLang, useLessonOverrides, localiseLesson } from '../lib/lang'
 import { lessonsHi, pageHi } from '../data/lessonsHi'
 import { HeroSection, HomeSections, PillarGrid } from '../components/home/HomeSections'
 import { NewsletterSignup } from '../components/newsletter/NewsletterSignup'
-import { AdminSidebar, ItemRow, ImageField, ImageListField, ImageCell, ImpactEditor, SettingsEditor, ApplicationsList, OppHindiEditor, PostHindiEditor, LessonTranslations } from '../components/admin/AdminParts'
+import { AdminSidebar, ItemRow, ImageField, ImageListField, ImageCell, ImpactEditor, SettingsEditor, ApplicationsList, OppHindiEditor, PostHindiEditor, LessonTranslations, AwardsAdmin, TestimonialsAdmin, TeamAdmin } from '../components/admin/AdminParts'
 import { ImpactView } from '../components/impact/ImpactView'
 import { ApplySection } from '../components/apply/ApplySection'
 export { ImpactView as Impact }
 import { Breadcrumb, InstagramIcon } from '../components/layout/Shell'
 import { api, resolveImage } from '../lib/api'
-import { resources, faqs, downloadGroups, quizQuestions, pillarSlug, learnCopy, builtinSchemes } from '../data/content'
+import { resources, faqs, downloadGroups, quizQuestions, pillarSlug, learnCopy, builtinSchemes, awards, testimonials } from '../data/content'
+import { guideAnchor } from '../data/ages'
 
 function LiveFeed({category,title,items:given,flush=true,query=''}){
   const owned=given===undefined
@@ -51,14 +52,82 @@ export function Home(){return <><HeroSection/><HomeSections/></>}
 
 export function About(){return <><PageHero tag="Why we exist" title="Nobody taught us how to be citizens." copy="They taught us history, trigonometry and the periodic table — but never how to register to vote, what your rights are if something goes wrong online, or which government scholarships you've been eligible for since Class 9" crumbs={['About']} aside={<PhotoPanel src="/images/civic-pride-flag.jpg" alt="Young Indians celebrating with the national flag"/>}><div className="flex flex-wrap gap-3"><Link to="/learn" className="btn-accent">Explore the guides <ArrowRight size={16}/></Link><Link to="/team" className="btn-outline">Meet the team</Link></div></PageHero>
   <Band words={['Free','Peer-led','Plain words']} copy="So we decided to change that."/>
-  <section className="section grid gap-10 lg:grid-cols-[.8fr_1.2fr]"><div><p className="eyebrow">What we do</p><h2 className="mt-2 text-4xl leading-[1.05] md:text-5xl">Free sessions and plain-English guides.</h2></div><p className="text-lg leading-8 text-ink/80">StreetSmarter runs free sessions and publishes plain-English guides on everything civic life throws at you before you feel ready for it. Every guide is written by young people, for young people, and is free to download and share.</p></section>
+  <section className="section grid gap-10 lg:grid-cols-[.8fr_1.2fr]"><div><p className="eyebrow">What we do</p><h2 className="mt-2 text-4xl leading-[1.05] md:text-5xl">Free sessions and plain-English guides.</h2></div><div className="space-y-5 text-lg leading-8 text-ink/80"><p>StreetSmarter runs free sessions and publishes plain-English guides on everything civic life throws at you before you feel ready for it. Every guide is written by young people, for young people, and is free to download and share.</p><p>StreetSmarter is a free, peer-led guide to civic life, rights and safety for Indian teenagers. It is a unit of Kamdhenu Arogya Sansthan, NGO registration No.4523, Darpan ID# DL/2017/0181212.</p></div></section>
   <section className="section pt-0"><SectionHead eyebrow="The four pillars" title="What we cover" copy="Every guide and session sits under one of these."/><PillarGrid/></section>
+  <Recognition/>
   <CallToAction title="Want to help build it?" copy="Train a session, volunteer your skills, or bring StreetSmarter to your school."><Link to="/contribute" className="btn-primary w-full">Get involved <ArrowRight size={16}/></Link><Link to="/contact" className="btn-outline w-full">Contact us</Link></CallToAction></>}
 
 const TEAM=[
   {name:'Naisha Gupta',role:'Founder & Student · StreetSmarter',photo:'/founder-naisha.jpg',bio:"Hi, I'm Naisha, a 16 year old from Delhi. I am an avid debater and fencer. Over the years, I have noticed that there isn't much awareness about basic things teens have to do when they turn 18 — like registering to vote or staying safe online. That's why I'm starting StreetSmarter: to improve civic literacy and help more people my age turn into responsible adults."},
 ]
-export function Team(){return <><PageHero tag="Who's behind this" title="Meet the team." copy="StreetSmarter is peer-led — built by young people who ran into these same gaps themselves. We'll keep adding to this page as the team grows" crumbs={['Our Team']}/><section className="section space-y-16">{TEAM.map(m=><div key={m.name} className="grid gap-10 md:grid-cols-[260px_1fr] md:items-start"><div className="panel-block mx-auto aspect-[3/4] w-52 overflow-hidden md:mx-0 md:w-full"><img src={m.photo} alt={m.name} className="h-full w-full object-cover object-top"/></div><div><p className="eyebrow">Founder</p><p className="mt-2 font-display text-4xl font-extrabold text-navy">{m.name}</p><p className="mt-1 text-sm font-semibold text-ink/70">{m.role}</p><div className="panel mt-6 border-l-[6px] p-6"><p className="text-lg leading-8 text-ink/85">{m.bio}</p></div></div></div>)}</section><CallToAction title="Join the team." copy="We're looking for trainers and volunteers in schools across India."><Link to="/contribute" className="btn-primary w-full">See how to help <ArrowRight size={16}/></Link></CallToAction></>}
+const ADVISORS=[
+  {name:'Yogesh Chander Modi, IPS (Retd)',role:'Safety & Security Advisor',photo:'/images/advisors/yogesh-chander-modi.png',bio:'A 1984-batch IPS officer of the Assam-Meghalaya cadre, Mr Modi served for over 33 years, including as Director-General of the National Investigation Agency (2017-2021). He advises StreetSmarter on personal safety, awareness of crime and the legal protections available to young people.'},
+  {name:'Yashpal Singhal, IPS (Retd)',role:'Legal Rights & Governance Advisor',photo:'/images/advisors/yashpal-singhal.png',bio:'A retired IPS and quasi-judicial officer with more than 39 years of experience in administration, law and policy enforcement, security and crisis management, and anti-corruption work. He advises StreetSmarter on how the police, courts and public institutions work, so that its guidance on rights and legal processes is practical and accurate.'},
+  {name:'S. P. Gupta, IAS (Retd)',role:'Policy & Government Schemes Advisor',photo:'/images/advisors/sp-gupta.png',bio:'A senior administrative official with decades of experience across the Haryana government, having held pivotal roles including Commissioner of the Land Revenue Department, Administrator of the Haryana Urban Development Authority (HUDA), and Coordinator of the Personnel and Administrative Reforms Department. His extensive career spans urban development, state transport, power, and industrial policy. He advises StreetSmarter on how state and local government machinery actually functions, providing critical insights into how public schemes are implemented and ensuring its guidance on navigating government portals, applying for civic documents, and accessing entitlements is grounded in on-ground administrative reality.'},
+  {name:'Luv Gupta',role:'Outreach & Partnerships Advisor',photo:'/images/advisors/luv-gupta.png',bio:"Director at SKG and Secretary of GANA, SKG's non-profit, which runs rural and social development projects and has worked with ministries including Rural Development, Water Resources, Social Justice and Tribal Affairs, and with NSDC. A Commerce graduate of Delhi University with about 15 years in financial services, he is familiar with how government departments work. He advises StreetSmarter on building partnerships with institutions and taking the programme to more communities."},
+]
+function Recognition(){
+  const [items,setItems]=useState(awards)
+  const [quotes,setQuotes]=useState(testimonials)
+  useEffect(()=>{
+    api.publicAwards().then(list=>{if(Array.isArray(list))setItems(list)}).catch(()=>{})
+    api.publicTestimonials().then(list=>{if(Array.isArray(list))setQuotes(list)}).catch(()=>{})
+  },[])
+  if(!items.length&&!quotes.length)return null
+  return <section className="section pt-0"><SectionHead eyebrow="Awards" title="Recognition." copy="Awards given for the sessions."/>
+    {items.length>0&&<div className="grid gap-5">{items.map(a=><article key={a.id||a.title} className="card grid max-w-4xl overflow-hidden md:grid-cols-[280px_1fr] md:items-center">{a.image&&<div className="flex items-center justify-center bg-paper p-4 md:p-5"><img src={resolveImage(a.image)} alt={a.imageAlt||a.title} className="max-h-80 w-full object-contain"/></div>}<div className="p-6 md:p-8"><p className="eyebrow">Award</p><h3 className="mt-2 text-3xl leading-tight">{a.title}</h3><p className="mt-4 max-w-prose leading-7 text-ink/80">{a.copy}</p></div></article>)}</div>}
+    {quotes.length>0&&<div className="mt-12"><h3 className="text-3xl">Testimonials</h3><div className="mt-6 grid gap-5 md:grid-cols-2">{quotes.map(t=><article key={t.id||t.quote} className="card p-6"><p className="text-lg leading-8 text-ink/85">{t.quote}</p><p className="mt-4 text-sm font-bold text-navy">{t.name}</p>{t.detail&&<p className="text-sm text-ink/70">{t.detail}</p>}</article>)}</div></div>}
+  </section>
+}
+function AdvisorBoard({people}){
+  const [open,setOpen]=useState(null)
+  useEffect(()=>{
+    if(!open)return
+    const onKey=e=>{if(e.key==='Escape')setOpen(null)}
+    window.addEventListener('keydown',onKey)
+    return()=>window.removeEventListener('keydown',onKey)
+  },[open])
+  return <>
+    <div className="grid gap-5 sm:grid-cols-2">
+      {people.map(m=><article key={m.id||m.name} role="button" tabIndex={0} onClick={()=>setOpen(m)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setOpen(m)}}} aria-label={'Open '+m.name} className="card flex h-full cursor-pointer flex-col p-4 text-left">
+        <div className="flex gap-3">
+          <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md border-2 border-navy bg-paper">{m.photo&&<img src={resolveImage(m.photo)} alt="" className="h-full w-full object-cover object-top"/>}</div>
+          <div className="min-w-0">
+            <h3 className="text-lg leading-tight">{m.name}</h3>
+            <p className="mt-1 text-sm font-semibold text-ink/70">{m.role}</p>
+          </div>
+        </div>
+        <p className="mt-3 line-clamp-3 flex-1 text-sm leading-6 text-ink/80">{m.bio}</p>
+        <p className="mt-3 text-sm font-bold text-signal">Read bio</p>
+      </article>)}
+    </div>
+    {open&&<div className="fixed inset-0 z-[80] flex items-end justify-center bg-navy/70 p-3 sm:items-center" role="dialog" aria-modal="true" aria-label={open.name} onClick={()=>setOpen(null)}>
+      <div className="max-h-[88vh] w-full max-w-lg overflow-y-auto rounded-md border-2 border-navy bg-white shadow-block" onClick={e=>e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3 border-b-2 border-navy px-5 py-4">
+          <div className="min-w-0">
+            <p className="eyebrow">{open.role}</p>
+            <h3 className="mt-1 text-2xl leading-tight">{open.name}</h3>
+          </div>
+          <button type="button" onClick={()=>setOpen(null)} aria-label="Close" className="btn-outline shrink-0 !px-3 !py-2"><X size={16}/></button>
+        </div>
+        <div className="space-y-4 p-5">
+          <div className="mx-auto aspect-square w-56 overflow-hidden rounded-md border-2 border-navy bg-paper">{open.photo&&<img src={resolveImage(open.photo)} alt="" className="h-full w-full object-cover object-top"/>}</div>
+          <p className="leading-7 text-ink/85">{open.bio}</p>
+        </div>
+      </div>
+    </div>}
+  </>
+}
+export function Team(){
+  const [people,setPeople]=useState(()=>[...TEAM.map(m=>({...m,kind:'founder'})),...ADVISORS.map(m=>({...m,kind:'advisor'}))])
+  useEffect(()=>{api.publicPeople().then(list=>{if(Array.isArray(list))setPeople(list)}).catch(()=>{})},[])
+  const members=people.filter(m=>m.kind!=='advisor')
+  const advisors=people.filter(m=>m.kind==='advisor')
+  return <><PageHero tag="Who's behind this" title="Meet the team." copy="StreetSmarter is peer-led — built by young people who ran into these same gaps themselves. We'll keep adding to this page as the team grows" crumbs={['Our Team']}/>
+  {members.length>0&&<section className="section space-y-16">{members.map(m=><div key={m.id||m.name} className="grid gap-10 md:grid-cols-[260px_1fr] md:items-start"><div className="panel-block mx-auto aspect-[3/4] w-52 overflow-hidden md:mx-0 md:w-full">{m.photo&&<img src={resolveImage(m.photo)} alt={m.name} className="h-full w-full object-cover object-top"/>}</div><div><p className="eyebrow">{m.kind==='founder'?'Founder':'Team'}</p><p className="mt-2 font-display text-4xl font-extrabold text-navy">{m.name}</p><p className="mt-1 text-sm font-semibold text-ink/70">{m.role}</p><div className="panel mt-6 border-l-[6px] p-6"><p className="text-lg leading-8 text-ink/85">{m.bio}</p></div></div></div>)}</section>}
+  {advisors.length>0&&<section className="section pt-0"><SectionHead eyebrow="Advisory board" title="Advisors." copy="They advise on safety, rights, schemes and partnerships. The guides stay written for teenagers."/><AdvisorBoard people={advisors}/></section>}
+  <CallToAction title="Join the team." copy="We're looking for trainers and volunteers in schools across India."><Link to="/contribute" className="btn-primary w-full">See how to help <ArrowRight size={16}/></Link></CallToAction></>
+}
 
 export function Learning(){
   const [lang,setLang]=useLang()
@@ -168,10 +237,12 @@ export function Downloads(){
     return()=>clearTimeout(t)
   },[hash])
   const [q,setQ]=useState('')
+  const [counts,setCounts]=useState(null)
+  useEffect(()=>{api.downloadCounts().then(setCounts).catch(()=>{})},[])
   const langToggle=<LangToggle lang={lang} onChange={choose}/>
   const groups=downloadGroups.map(g=>({...g,items:g.items.filter(item=>textMatch(q,item.title,item.titleHi,item.description,item.descriptionHi,g.pillar,g.pillarHi))})).filter(g=>g.items.length)
   return <><PageHero tag={copy.eyebrow} title={copy.title} copy={copy.copy} crumbs={['Learn']} aside={<div className="panel-block p-6"><p className="eyebrow !text-ink/60">{copy.pillar}</p><div className="mt-4 grid gap-2">{downloadGroups.map((g,i)=><a key={g.pillar} href={`#${pillarSlug(g.pillar)}`} className="flex items-center justify-between gap-3 rounded-md border-2 border-navy/15 px-4 py-3 font-bold text-navy transition hover:border-navy hover:bg-paper"><span><span className="mr-3 text-signal">{String(i+1).padStart(2,'0')}</span>{lang==='hi'?g.pillarHi:g.pillar}</span><span className="text-xs text-ink/60">{g.items.length}</span></a>)}</div></div>}><div className="flex flex-col gap-5">{langToggle}<SearchBar value={q} onChange={setQ} placeholder={lang==='hi'?'गाइड खोजें':'Search guides'}/></div></PageHero>
-  <section className="section"><div className="mb-12"><Note>{copy.banner}</Note></div>{groups.length===0?<EmptyState>{lang==='hi'?'कोई मिलान नहीं मिला':'No guides match your search yet'}</EmptyState>:<div className="space-y-16">{groups.map((g,i)=>{const title=lang==='hi'?g.pillarHi:g.pillar;return <div key={g.pillar} id={pillarSlug(g.pillar)} className="scroll-mt-24"><div className="mb-8 flex items-end gap-5 border-b-2 border-navy pb-5"><p className="num">{String(i+1).padStart(2,'0')}</p><div><p className="eyebrow">{copy.pillar}</p><h2 className="mt-1 text-3xl md:text-4xl">{title}</h2></div></div><div className="grid gap-5 md:grid-cols-2">{g.items.map(item=>{const hindiFile=lang==='hi'&&item.fileHi;return <DownloadCard key={item.title} title={lang==='hi'?item.titleHi:item.title} description={lang==='hi'?item.descriptionHi:item.description} lang={hindiFile?'हिंदी':'English'} format={item.format} file={hindiFile?item.fileHi:item.file} note={lang==='hi'&&!item.fileHi?copy.fileNote:''}/>})}</div></div>})}</div>}</section></>
+  <section className="section"><div className="mb-12"><Note>{copy.banner}</Note></div>{groups.length===0?<EmptyState>{lang==='hi'?'कोई मिलान नहीं मिला':'No guides match your search yet'}</EmptyState>:<div className="space-y-16">{groups.map((g,i)=>{const title=lang==='hi'?g.pillarHi:g.pillar;return <div key={g.pillar} id={pillarSlug(g.pillar)} className="scroll-mt-24"><div className="mb-8 flex items-end gap-5 border-b-2 border-navy pb-5"><p className="num">{String(i+1).padStart(2,'0')}</p><div><p className="eyebrow">{copy.pillar}</p><h2 className="mt-1 text-3xl md:text-4xl">{title}</h2></div></div><div className="grid gap-5 md:grid-cols-2">{g.items.map(item=>{const hindiFile=lang==='hi'&&item.fileHi;const file=hindiFile?item.fileHi:item.file;return <DownloadCard key={item.title} id={guideAnchor(item.file)} title={lang==='hi'?item.titleHi:item.title} description={lang==='hi'?item.descriptionHi:item.description} lang={hindiFile?'हिंदी':'English'} format={item.format} file={file} note={lang==='hi'&&!item.fileHi?copy.fileNote:''} downloads={counts?.[file]}/>})}</div></div>})}</div>}</section></>
 }
 
 export function FAQ(){
@@ -189,11 +260,13 @@ export function SearchResults(){
   const [opportunities,setOpportunities]=useState([])
   const [events,setEvents]=useState([])
   const [news,setNews]=useState([])
+  const [counts,setCounts]=useState(null)
   useEffect(()=>{
     api.publicPosts().then(setPosts).catch(()=>setPosts([]))
     api.publicOpportunities().then(setOpportunities).catch(()=>setOpportunities([]))
     api.publicEvents().then(d=>setEvents([...(d.upcoming||[]),...(d.past||[])])).catch(()=>setEvents([]))
     api.publicItems().then(setNews).catch(()=>setNews([]))
+    api.downloadCounts().then(setCounts).catch(()=>{})
   },[])
   const query=q.trim()
   const lessonResults=query?resources.filter(r=>{const hi=lessonsHi[r.slug];return textMatch(query,r.title,r.topic,(r.body||[]).join(' '),hi?.title,hi?.topic,(hi?.body||[]).join(' '))}):[]
@@ -209,7 +282,7 @@ export function SearchResults(){
     {!query?<p className="text-ink/60">Start typing to search across Blog, Learn, Schemes, Contribute and Events</p>:total===0?<EmptyState>No results for "{q}" — try a different word</EmptyState>:<div className="space-y-14">
       <p className="font-semibold text-navy">{total} result{total===1?'':'s'} for "{query}"</p>
       {lessonResults.length>0&&<div><SectionHead eyebrow="Blog" title="Lessons"/><div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{lessonResults.map(r=><ResourceCard key={r.slug} slug={r.slug} title={r.title} topic={r.topic} time={r.time}/>)}</div></div>}
-      {learnResults.length>0&&<div><SectionHead eyebrow="Learn" title="Guides"/><div className="grid gap-5 md:grid-cols-2">{learnResults.map(item=><DownloadCard key={item.file} title={item.title} description={item.description} lang={item.lang} format={item.format} file={item.file}/>)}</div></div>}
+      {learnResults.length>0&&<div><SectionHead eyebrow="Learn" title="Guides"/><div className="grid gap-5 md:grid-cols-2">{learnResults.map(item=><DownloadCard key={item.file} id={guideAnchor(item.file)} title={item.title} description={item.description} lang={item.lang} format={item.format} file={item.file} downloads={counts?.[item.file]}/>)}</div></div>}
       {oppResults.length>0&&<div><SectionHead eyebrow="Schemes & contribute" title="Opportunities"/><div className="grid gap-5 md:grid-cols-3">{oppResults.map(o=><OpportunityCard key={o.id} title={o.title} org={o.org} description={o.description} deadline={o.deadline} kind={o.kind} link={o.link} image={o.image}/>)}</div></div>}
       {postResults.length>0&&<div><SectionHead eyebrow="Blog" title="Stories"/>{postResults.map(p=><ArticleCard key={p.slug} slug={p.slug} tag={p.tag} title={p.title} excerpt={p.excerpt} time={p.date} image={p.image}/>)}</div>}
       {newsResults.length>0&&<div><SectionHead eyebrow="Schemes" title="From around the web"/><div className="grid gap-5 md:grid-cols-2">{newsResults.map(it=><a key={it.id} href={it.link} target="_blank" rel="noopener noreferrer" className="card p-6"><p className="eyebrow flex items-center gap-1.5"><Radio size={12}/> {it.sourceLabel}</p><h3 className="mt-3 text-xl leading-snug">{it.title}</h3><p className="mt-2 text-sm leading-6 text-ink/75">{it.summary}</p></a>)}</div></div>}
@@ -264,9 +337,11 @@ function EventFields({value,onChange,requireDate}){
       <input required value={value.place} onChange={e=>set({place:e.target.value})} className="input" placeholder="Location"/>
       <Select value={value.type} onChange={type=>set({type})} options={['Workshop','Conversation','Field session','Online','In person']} />
     </div>
-    <div className="grid gap-3 sm:grid-cols-2">
-      <Select value={value.status} onChange={status=>set({status})} options={[{value:'upcoming',label:'Upcoming'},{value:'past',label:'Past'}]} />
-      <input value={value.link} onChange={e=>set({link:e.target.value})} className="input" placeholder="YouTube or other link (https://...)"/>
+    <Select value={value.status} onChange={status=>set({status})} options={[{value:'upcoming',label:'Upcoming'},{value:'past',label:'Past'}]} />
+    <div>
+      <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-ink/50">YouTube link</label>
+      <input value={value.link} onChange={e=>set({link:e.target.value})} className="input" placeholder="https://www.youtube.com/watch?v=..."/>
+      <p className="mt-1 text-xs text-ink/50">Optional. This is the “Watch the session” button on the event card. Leave it blank if there is no recording.</p>
     </div>
     <textarea value={value.description} onChange={e=>set({description:e.target.value})} className="input min-h-28" placeholder="Description — what happened, who came, and anything people should know"/>
     <ImageListField images={value.images} onChange={images=>set({images})}/>
@@ -372,6 +447,7 @@ export function Admin(){
             {!editing&&pics.map(src=><img key={src} src={resolveImage(src)} alt="" className="mb-2 mr-2 inline-block h-12 w-12 rounded-md border-2 border-navy object-cover"/>)}
             <p className="font-bold">{ev.title}</p>
             <p className="text-xs text-ink/50">{[ev.date,ev.place,ev.type,ev.status||'upcoming'].filter(Boolean).join(' · ')}</p>
+            {!editing&&ev.link&&<a href={ev.link} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex text-xs font-bold text-signal">Watch link</a>}
             {!editing&&ev.description&&<p className="mt-1 whitespace-pre-line text-sm leading-6 text-ink/70">{ev.description}</p>}
           </div>
           <div className="flex gap-2">
@@ -414,6 +490,9 @@ export function Admin(){
 
   {active==='applications'&&<ApplicationsList items={applications}/>}
 
+  {active==='awards'&&<AwardsAdmin/>}
+  {active==='testimonials'&&<TestimonialsAdmin/>}
+  {active==='team'&&<TeamAdmin/>}
   {active==='hindi'&&<LessonTranslations/>}
 
   {active==='traffic'&&<div className="mt-8 space-y-6">

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Inbox, CheckCircle2, XCircle, Rss, LogOut, Trash2, CalendarDays, Briefcase, FileText, ImagePlus, X, BarChart3, Gauge, Settings, ClipboardList, Languages } from 'lucide-react'
+import { Inbox, CheckCircle2, XCircle, Rss, LogOut, Trash2, CalendarDays, Briefcase, FileText, ImagePlus, X, BarChart3, Gauge, Settings, ClipboardList, Languages, Award, Quote, Users } from 'lucide-react'
 import { api, resolveImage } from '../../lib/api'
 import { IMPACT_GROUPS } from '../../data/impact'
 import { resources } from '../../data/content'
 import { lessonsHi } from '../../data/lessonsHi'
 import { loadLessonOverrides, hindiLesson } from '../../lib/lang'
 export function AdminSidebar({active,setActive,onLogout,counts={}}){
-  const items=[['pending','Pending',Inbox],['approved','Approved',CheckCircle2],['rejected','Rejected',XCircle],['sources','Sources',Rss],['posts','Posts',FileText],['events','Events',CalendarDays],['opportunities','Opportunities (Schemes & Contribute)',Briefcase],['impact','Impact numbers',Gauge],['settings','Site settings',Settings],['applications','Applications',ClipboardList],['hindi','Hindi text',Languages],['traffic','Traffic',BarChart3]]
+  const items=[['pending','Pending',Inbox],['approved','Approved',CheckCircle2],['rejected','Rejected',XCircle],['sources','Sources',Rss],['posts','Posts',FileText],['events','Events',CalendarDays],['opportunities','Opportunities (Schemes & Contribute)',Briefcase],['awards','Awards',Award],['testimonials','Testimonials',Quote],['team','Team',Users],['impact','Impact numbers',Gauge],['settings','Site settings',Settings],['applications','Applications',ClipboardList],['hindi','Hindi text',Languages],['traffic','Traffic',BarChart3]]
   return <aside className="w-full bg-navy p-5 text-white md:min-h-screen md:w-64"><p className="font-display text-xl">StreetSmarter / Admin</p><nav className="mt-10 grid gap-2">{items.map(([key,label,I])=><button key={key} type="button" onClick={()=>setActive(key)} className={`flex items-center justify-between gap-3 rounded-lg px-3 py-3 text-left text-sm transition ${active===key?'bg-white/15 font-bold':'text-white/65 hover:bg-white/10'}`}><span className="flex items-center gap-3"><I size={17}/>{label}</span>{counts[key]!==undefined&&<span className="rounded-full bg-white/15 px-2 py-0.5 text-xs">{counts[key]}</span>}</button>)}</nav><button type="button" onClick={onLogout} className="mt-10 flex items-center gap-2 text-sm text-white/60 transition hover:text-white"><LogOut size={16}/> Log out</button></aside>
 }
 export function ImageField({value,onChange,label='Picture'}){
@@ -321,4 +321,84 @@ export function LessonTranslations() {
       {resources.filter(r => lessonsHi[r.slug] || saved[r.slug]).map(r => <LessonHindiForm key={r.slug} lesson={r} saved={saved[r.slug]} onSaved={() => load(false)} />)}
     </div>
   )
+}
+
+function RecordAdmin({ load, add, update, remove, blank, fields, intro, empty }) {
+  const [items, setItems] = useState([])
+  const [draft, setDraft] = useState(blank)
+  const [editing, setEditing] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  async function reload() { setItems(await load()) }
+  useEffect(() => { reload().catch(err => setError(err.message)) }, [])
+  async function act(fn) {
+    setBusy(true)
+    setError('')
+    try { await fn(); await reload() }
+    catch (err) { setError(err.message) }
+    finally { setBusy(false) }
+  }
+  function form(value, onChange, onSubmit, submitLabel) {
+    return <form onSubmit={onSubmit} className="grid gap-3">
+      {fields.map(field => field.type === 'select'
+        ? <select key={field.key} value={value[field.key]} onChange={e => onChange({ ...value, [field.key]: e.target.value })} className="input">{field.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+        : field.type === 'image'
+          ? <ImageField key={field.key} label={field.label} value={value[field.key]} onChange={url => onChange({ ...value, [field.key]: url })} />
+          : field.type === 'textarea'
+            ? <textarea key={field.key} required={field.required} value={value[field.key]} onChange={e => onChange({ ...value, [field.key]: e.target.value })} className="input" placeholder={field.label} rows={4} />
+            : <input key={field.key} required={field.required} value={value[field.key]} onChange={e => onChange({ ...value, [field.key]: e.target.value })} className="input" placeholder={field.label} />)}
+      <button type="submit" disabled={busy} className="btn-primary w-fit">{submitLabel}</button>
+    </form>
+  }
+  return <div className="mt-8 space-y-6">
+    <p className="max-w-3xl text-sm leading-6 text-ink/70">{intro}</p>
+    {error && <p className="text-sm font-bold text-coral">{error}</p>}
+    <div className="panel p-6">{form(draft, setDraft, e => { e.preventDefault(); act(async () => { await add(draft); setDraft(blank) }) }, 'Add')}</div>
+    <div className="panel divide-y-2 divide-navy/10">{items.length ? items.map(item => {
+      const open = editing?.id === item.id
+      return <div key={item.id} className="p-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            {(item.image || item.photo) && <img src={resolveImage(item.image || item.photo)} alt="" className="mb-2 h-14 w-14 rounded-md border-2 border-navy object-cover" />}
+            <p className="font-bold">{item.title || item.name || item.quote}</p>
+            <p className="text-xs text-ink/50">{[item.kind, item.role, item.detail].filter(Boolean).join(' · ')}</p>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" disabled={busy} onClick={() => setEditing(open ? null : { ...item })} className="chip border-navy bg-white text-navy">{open ? 'Close' : 'Edit'}</button>
+            <button type="button" disabled={busy} onClick={() => act(() => remove(item.id))} className="chip border-coral bg-coral/10 text-coral">Remove</button>
+          </div>
+        </div>
+        {open && <div className="mt-4 border-t-2 border-navy/10 pt-4">{form(editing, setEditing, e => { e.preventDefault(); act(async () => { await update(item.id, editing); setEditing(null) }) }, 'Save changes')}</div>}
+      </div>
+    }) : <p className="p-6 text-ink/50">{empty}</p>}</div>
+  </div>
+}
+
+const awardFields = [
+  { key: 'title', label: 'Award title', required: true },
+  { key: 'copy', label: 'Description', type: 'textarea', required: true },
+  { key: 'imageAlt', label: 'Photo description' },
+  { key: 'image', label: 'Photo', type: 'image' },
+]
+const testimonialFields = [
+  { key: 'quote', label: 'Quote', type: 'textarea', required: true },
+  { key: 'name', label: 'Name', required: true },
+  { key: 'detail', label: 'Detail, such as school or city' },
+]
+const personFields = [
+  { key: 'kind', label: 'Kind', type: 'select', options: [{ value: 'founder', label: 'Founder' }, { value: 'member', label: 'Team' }, { value: 'advisor', label: 'Advisor' }] },
+  { key: 'name', label: 'Name', required: true },
+  { key: 'role', label: 'Role', required: true },
+  { key: 'bio', label: 'Bio', type: 'textarea', required: true },
+  { key: 'photo', label: 'Photo', type: 'image' },
+]
+
+export function AwardsAdmin() {
+  return <RecordAdmin load={api.awards} add={api.addAward} update={api.updateAward} remove={api.deleteAward} blank={{ title: '', copy: '', image: '', imageAlt: '' }} fields={awardFields} intro="Awards show on the About page. Add the title, a short description, and a photo." empty="No awards yet." />
+}
+export function TestimonialsAdmin() {
+  return <RecordAdmin load={api.testimonials} add={api.addTestimonial} update={api.updateTestimonial} remove={api.deleteTestimonial} blank={{ quote: '', name: '', detail: '' }} fields={testimonialFields} intro="Testimonials show under the awards on the About page. Only add a quote you can stand behind." empty="No testimonials yet. The public page hides this block until you add one." />
+}
+export function TeamAdmin() {
+  return <RecordAdmin load={api.people} add={api.addPerson} update={api.updatePerson} remove={api.deletePerson} blank={{ kind: 'advisor', name: '', role: '', bio: '', photo: '' }} fields={personFields} intro="Founders and team members use the large card. Advisors use the smaller cards. The photo is optional." empty="No one on the team yet." />
 }
