@@ -6,6 +6,13 @@ import { Breadcrumb } from '../layout/Shell'
 import { api } from '../../lib/api'
 import { IMPACT_GROUPS, formatImpact } from '../../data/impact'
 
+// Hidden on the public Impact page for now. Restore by emptying this list.
+const HIDDEN_NEXT_CARDS = new Set([
+  'voterRegistration', // Voting
+  'scholarships', // Scholarships
+  'digitalSafety', // Digital safety
+])
+
 const ICONS = {
   reach: Users,
   studentsTrained: Users,
@@ -30,7 +37,8 @@ export function ImpactView() {
     api.impact().then(d => { if (alive) setData(d || {}) }).catch(() => { if (alive) setData({}) })
     return () => { alive = false }
   }, [])
-  const [reach, ...steps] = IMPACT_GROUPS
+  const [reach, ...allSteps] = IMPACT_GROUPS
+  const steps = allSteps.filter(group => !HIDDEN_NEXT_CARDS.has(group.key))
   return (
     <>
       <section className="bg-paper">
